@@ -1073,3 +1073,275 @@ releases:
     - workflow-single-error-key.yml
     - workflow-wait-labels.yml
     release_date: '2026-09-09'
+  25.7.0:
+    changes:
+      breaking_changes:
+      - license module - Removed. It posted a Red Hat subscription manifest to ``/api/v2/config/``
+        and attached a pool through ``config/attach``. Ascender has no subscription,
+        the platform now answers the POST with an error, and ``config/attach`` has
+        no route at all, so every call the module could make already failed.
+      - license role - Removed, along with its ``controller_license`` variable and
+        the ``redhat_subscription_username`` and ``redhat_subscription_password``
+        lookups. It existed only to drive the two modules above.
+      - subscriptions module - Removed. It read the subscriptions available to a Red
+        Hat or Red Hat Satellite account through ``config/subscriptions``, which the
+        platform no longer serves.
+      - users role - an entry in ``controller_user_accounts`` that creates a new account
+        without a ``password`` no longer gets ``change_me``; the request reaches the
+        API with no password, and the API decides whether to accept it. Declare ``password``
+        on new accounts, or set ``controller_user_default_password`` explicitly to
+        keep the previous behavior.
+      - workflow_job_templates role - a node that is on the controller but not in
+        simplified_workflow_nodes is now removed. It used to stay behind without the
+        link that led to it, which made it a root node that runs as soon as the workflow
+        starts. Set prune_nodes to false on a workflow, or controller_configuration_workflow_job_templates_prune_nodes
+        to false, to keep the old behaviour. An empty simplified_workflow_nodes removes
+        every node; leaving it out keeps them.
+      bugfixes:
+      - The instance_group module clears ``credential`` by sending null instead of
+        an empty string. The API returns an unset credential as null, so the empty
+        string never compared equal, every run patched every group given an empty
+        credential, and check mode reported them all as changed. The instance_groups
+        role sends an empty credential to every group when it enforces defaults, so
+        that was every group on every run.
+      - The instance_groups role passes an empty ``credential`` through to the module
+        instead of dropping it, so a container group can be taken off its credential
+        without turning on enforce defaults.
+      - The organizations role empties a list when given an empty one, for ``instance_groups``,
+        ``galaxy_credentials`` or any of the ``notification_templates_*`` lists. Each
+        value ended in ``default(..., true)``, which also fires on a falsy value,
+        so ``[]`` turned into ``omit`` and the module was never told to change anything
+        unless ``controller_configuration_organizations_enforce_defaults`` was on.
+        This is the same fix ctrliq/ascender-collection#279 made on the groups, instances,
+        instance_groups and inventories roles, which left organizations out.
+      - ad_hoc_command_cancel, bulk_job_launch, collect_async_status, hosts, users
+        - correct README variable names and defaults that did not match the role.
+      - bulk_host_create - document ``controller_configuration_bulk_hosts_async_retries``
+        and ``controller_configuration_bulk_hosts_async_delay``, which the role reads.
+      - bulk_host_create role - Corrected the ``short_description`` in the argument
+        spec, which described the role as running a list of ad hoc commands. That
+        text belongs to the ``ad_hoc_command`` role and was copied from it, so the
+        rendered role documentation named the wrong operation entirely.
+      - credentials, object_diff, project_update, dispatch - correct argument spec
+        defaults that disagreed with ``defaults/main.yml`` (credentials and object_diff
+        secure logging, project_update async retries and delay, the dispatcher's role
+        order); the role defaults are unchanged.
+      - filetree_create - a name longer than 210 bytes is shortened and given a hash
+        suffix, instead of failing the export with a file name too long for the filesystem.
+      - filetree_create - a survey password default is exported as an empty string
+        instead of the two characters ``''``, and an inventory ``host_filter`` is
+        exported as the controller returns it.
+      - filetree_create - booleans and integers are exported as native YAML values
+        instead of quoted strings, and strings keep their type, so ``yes``, ``no``
+        or ``on`` are no longer turned into booleans and ``1.10`` or ``1.2`` in ``extra_vars``
+        no longer become floats.
+      - filetree_create - credentials of an organization whose name contains ``/``
+        are exported again; the directory was created from the raw name, so writing
+        the file failed.
+      - filetree_create - multi-line ``extra_vars`` values keep their newlines instead
+        of a literal ``\n``.
+      - filetree_read - document ``controller_configuration_filetree_read_secure_logging``,
+        the variable the role reads, with its real default of ``true``, in place of
+        ``controller_configuration_filetree_create_secure_logging``, which it never
+        read; also document ``filetree_controller_instances`` (https://github.com/ctrliq/ascender-collection/issues/326).
+      - filetree_read role - stopped the task name interpolating its own loop variable,
+        which made ansible-core 2.19 and later warn ``Encountered 1 template error.
+        error 1 - '__task_filetree_read' is undefined`` on every run of the role.
+        The banner is rendered once before any loop item exists, so the variable could
+        not resolve there. The per-item detail is kept with ``loop_control.label``,
+        which also shortens it from the whole dictionary to the object name.
+      - get_stats playbook - read the metrics the platform actually exposes. Every
+        lookup named ``awx_*``, which the platform renamed to ``ascender_*`` along
+        with the package, so each one missed and the playbook reported nothing. The
+        prefix is now taken from the payload, so the playbook works against a release
+        carrying either set of names.
+      - group, host, inventory, inventory_source, job_template, workflow_job_template
+        - compare ``variables``, ``extra_vars`` and ``source_vars`` structurally against
+        what the API returns; previously a dict was compared with the stored YAML
+        or JSON text, so any object that set one reported a change, and issued a PATCH,
+        on every run.
+      - group, host, inventory, inventory_source, job_template, workflow_job_template
+        - send ``variables``, ``extra_vars`` and ``source_vars`` as YAML rather than
+        JSON (as JSON when PyYAML is not available), and an empty dict as an empty
+        string, so the stored value reads as YAML in the UI and in exports and ``{}``
+        clears the field.
+      - job_templates - document the input list as ``controller_templates``, the variable
+        the role reads, not ``controller_job_templates``.
+      - multiple roles - document ``controller_configuration_async_retries`` with
+        the fallback of 50 the roles use (60 for project_update), not 30.
+      - project, project_update, job_launch, job_wait, ad_hoc_command, ad_hoc_command_wait,
+        inventory_source_update, workflow_launch, bulk_job_launch, workflow_node_wait,
+        workflow_approval - A module that gives up on a job before it has finished
+        no longer returns ``started`` and ``finished`` for that job. Ansible's ``async_status``
+        reads those two names out of every module result to decide whether the async
+        task itself is done, so a ``started`` timestamp beside a null ``finished``
+        made ``collect_async_status`` keep polling a module that had already exited,
+        for every one of its retries, before ``ignore_errors`` let the real failure
+        message through. Every role that dispatches its module asynchronously was
+        affected, and a failure took the whole retry budget to surface, eleven minutes
+        at 300 retries. Both keys are still returned once the job has finished, which
+        is the only case the modules document.
+      - users role - Corrected the README description, which read "add/update/remove
+        users to on" and now matches the wording the ``hosts`` and ``notification_templates``
+        roles already use.
+      - workflow_job_template - the same fix for links given under related in workflow_nodes.
+        A link type that related leaves out, condition_nodes included, is now treated
+        as having no links.
+      - workflow_job_template_node - moving a link between two nodes from one type
+        to another, for example from success_nodes to always_nodes, failed with "Relationship
+        not allowed". Every link that has to go is now removed before any new one
+        is added.
+      - workflow_job_templates role - a node in simplified_workflow_nodes that was
+        left with no links kept the ones it had on the controller, so turning two
+        sequential nodes into parallel ones left the old link in place. Every node
+        is now synced.
+      - workflow_job_templates role and workflow_job_template - a new version of a
+        graph that turned links around, for example from a to b into b to a, failed
+        with "Cycle detected", because the new link was checked while the old one
+        was still there and left the workflow half linked. Links are now synced in
+        two passes over all the nodes, the first taking out the links that are gone
+        and the second adding the new ones.
+      - workflow_launch - drop the async retry and delay variables from the argument
+        spec; the role launches synchronously and never read them.
+      minor_changes:
+      - Added a ``NOTICE.txt`` naming the upstream projects this collection incorporates
+        code from, ``redhat-cop/infra.aap_configuration``, ``redhat-cop/aap_configuration_extended``
+        and the ``awx_collection`` directory of ``ansible/awx``, with the licence
+        each is distributed under and a note that the modifications are Ctrl IQ's.
+        The file ships with the built collection alongside ``COPYING``.
+      - The ``instance_group`` module and the ``instance_groups`` role take ``mesh_node``,
+        the hostname of the hop node that runs a container group's pods on the cluster
+        it lives in (ctrliq/ascender#1058). An empty string takes it off again. ``filetree_create``
+        exports it.
+      - The ``job_template`` module and the ``job_templates`` role take ``prevent_relaunch``,
+        which stops anyone relaunching the jobs a template launched (ctrliq/ascender#1067).
+        ``filetree_create`` exports it.
+      - The ``notification_template`` module accepts ``matrix`` as a ``notification_type``
+        and documents the configuration keys it takes (ctrliq/ascender#1052).
+      - The ``organization`` module takes ``notification_templates_changed``, the
+        notifications sent when a job reports changes (ctrliq/ascender#696). The ``job_template``
+        module already took it, and now the ``job_templates`` and ``organizations``
+        roles pass it through and ``filetree_create`` exports it for both, so a round
+        trip through a file tree keeps those notifications.
+      - The ``user`` module and the ``users`` role take a ``preferred_theme``, the
+        id of the UI theme a user is shown, alongside the ``preferred_language`` they
+        already took. The platform has stored a theme per user since the custom theme
+        landed, so until now an account's language could be automated and its theme
+        could not. ``filetree_create`` exports the field as well, so a round trip
+        through a file tree keeps it.
+      - The ``workflow_job_template`` module and the ``workflow_job_templates`` role
+        take ``allow_overwrite_flow_vars_on_relaunch``, which lets a relaunch from
+        failed nodes be given variables that replace the ones carried over from the
+        original run (ctrliq/ascender#1050). ``filetree_create`` exports it.
+      - The job_template module takes notification_templates_changed, the notifications
+        sent when a job reports changes, in line with https://github.com/ctrliq/ascender/pull/696
+      - collect_async_status role - Documented the asynchronous and secure logging
+        variables under the names the role actually reads, ``controller_configuration_async_retries``,
+        ``controller_configuration_async_delay`` and ``controller_configuration_secure_logging``.
+        The README listed the upstream ``aap_configuration_*`` names, which the role
+        has never looked at.
+      - filetree_create - a schedule's ``dtend`` and ``job_type`` are exported as
+        null instead of an empty string when unset; the schedules role omits both
+        either way.
+      - filetree_create - an instance ``capacity_adjustment`` is exported as the string
+        the API returns (for example ``'1.00'``), which the instance module accepts
+        for its float option.
+      - filetree_create role - Documented the connection variables under the names
+        this collection reads, ``controller_hostname``, ``controller_username``, ``controller_oauthtoken``
+        and ``controller_validate_certs``, in place of the upstream ``aap_*`` names.
+      - filetree_create, filetree_read roles - Pointed the Requirements section at
+        the ctrliq.ascender collection. Both READMEs linked to the awx.awx and ansible.controller
+        pages under the ctrliq.ascender name.
+      - filetree_create, object_diff roles - Renamed the internal ``is_aap`` fact
+        to ``is_controller_v4`` and ``aap_version`` to ``controller_version``. Both
+        are set by the roles themselves from the ping endpoint and gate the same API
+        version check as before.
+      - get_stats playbook - Stopped reading ``awx_license_instance_total`` and ``awx_license_instance_free``,
+        which counted subscription entitlements and are no longer exported, and dropped
+        the settings request that was registered as ``r_subscription`` to print a
+        ``LICENSE`` setting that no longer exists.
+      - project - The wait on a project update is bounded at 900 seconds when ``timeout``
+        is not set. ``timeout`` is a field of the project itself, so it cannot carry
+        an argument spec default without writing 900 onto every project the module
+        touches and reporting each one as changed. The bound is applied where the
+        module waits instead, so an unset ``timeout`` leaves the project's own timeout
+        untouched.
+      - 'project_update, inventory_source_update - ``timeout`` now defaults to 900
+        seconds instead of waiting without a limit. Every role dispatches its module
+        under a hardcoded ``async: 1000``, so a wait that never returns was killed
+        by the async wrapper with nothing to read. 900 sits under that ceiling, so
+        the module reports the timeout itself, naming the field it was waiting on
+        and the object''s last status. An SCM checkout or an inventory sync is bounded
+        by what it is doing rather than by what the playbook asked it to run, which
+        is why these two take a default and the job and workflow waits deliberately
+        do not: any number there would fail a long job that was going to succeed.
+        Set ``timeout: 0`` to wait without a limit as before.'
+      - roles - Renamed AWX, AAP and Ansible Tower to Ascender across role metadata,
+        documentation and task names. Every role now carries a single ``ascender``
+        galaxy tag in place of ``aap`` and ``awx``, and the role descriptions and
+        README variable tables name Ascender rather than Ansible Controller. Names
+        the API itself defines are unchanged, among them the ``Red Hat Ansible Automation
+        Platform`` credential type, the ``AWX_ISOLATION_*`` settings and the ``awx_*``
+        metrics that ``get_stats.yml`` reads.
+      - workflow_job_template_node - add the only_remove_links option, which takes
+        out the links that are not in the lists given and adds none. The workflow_job_templates
+        role runs it over every node before linking them.
+      removed_features:
+      - The ``credential_type`` module no longer offers ``insights`` as a ``kind``.
+        Ascender removed that kind in ctrliq/ascender#932 and refuses it, so it could
+        only fail. The ``credential`` module docs stop listing Insights as a built
+        in credential type, which had been gone for longer.
+      security_fixes:
+      - controller inventory plugin - host and group names, their variables and the
+        ``controller_metadata`` variable are now marked unsafe. With ansible-core
+        2.16 to 2.18, Jinja in these values was templated on the node running Ansible,
+        and anyone who could edit an inventory, host or group on the controller (or
+        feed one through an inventory source) controls that text. ansible-core 2.19
+        and later already treat inventory plugin data as untrusted. A variable that
+        holds Jinja on purpose, such as an ``ansible_host`` built from other variables,
+        is now kept as literal text; define it in the playbook or in ``host_vars``
+        / ``group_vars`` instead.
+      - filetree_create - directory and file names built from controller object names
+        now go through the new ``ctrliq.ascender.path_component`` filter. An organization
+        named ``..`` wrote its export into the parent of ``output_path``, and the
+        credentials task used the organization name unchanged, so a name such as ``../../x``
+        created directories outside ``output_path``. The filter also replaces ``$``,
+        because the file modules expand environment variables in paths, so a name
+        such as ``..${HOME}`` would otherwise resolve outside ``output_path``.
+      - filetree_create - every value the templates export is now written through
+        the new ``ctrliq.ascender.export_yaml`` filter, which double-quotes strings
+        and tags them ``!unsafe``. Before, a resource name, description or variable
+        containing ``{{ }}`` was templated when ``filetree_read`` loaded the export,
+        and one containing a double quote and a newline could add keys to the exported
+        entry.
+      - flatten_filetree_create_output playbook - write the flattened files through
+        ``export_yaml``, so the ``!unsafe`` tags loaded from the export are kept.
+      - users role - ``controller_user_default_password`` no longer defaults to the
+        literal ``change_me``, which was sent for every entry in ``controller_user_accounts``
+        that did not set a password of its own. Because ``ctrliq.ascender.user`` defaults
+        ``update_secrets`` to ``true``, it was also written over the password of accounts
+        that already existed, including token-only accounts meant to have no usable
+        password. The variable is now unset by default, so no password is sent.
+    fragments:
+    - add-upstream-attribution.yml
+    - ascender-september-options.yml
+    - drop-licensing.yml
+    - filetree-create-export-escaping.yml
+    - filetree-create-path-components.yml
+    - filetree-read-task-name-warning.yml
+    - fix-role-description-errors.yml
+    - instance-group-clear-credential.yml
+    - inventory-plugin-unsafe.yml
+    - job_template-notification_templates_changed.yml
+    - organizations-empty-lists.yml
+    - read-the-ascender-metric-names.yml
+    - rebrand-aap-awx-naming.yml
+    - role-argument-spec-mismatches.yml
+    - user-preferred-theme.yml
+    - users-default-password.yml
+    - vars-fields-idempotent.yml
+    - wait-default-timeout-bounded-objects.yml
+    - wait-output-async-status.yml
+    - workflow-node-edges-reconcile.yml
+    - workflow-nodes-prune.yml
+    release_date: '2026-11-30'

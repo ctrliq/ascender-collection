@@ -1,2 +1,0 @@
-minor_changes:
-  - The job_template module takes notification_templates_changed, the notifications sent when a job reports changes, in line with https://github.com/ctrliq/ascender/pull/696
