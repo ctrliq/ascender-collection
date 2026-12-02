@@ -30,10 +30,14 @@ FETCHES = {
     'job_templates': [('job_templates', {'organization': 1})],
     'notification_templates': [('notification_templates', {'organization': 1})],
     'projects': [('projects', {'organization': 1})],
-    'schedules': [('job_templates', {'organization': 1}), ('workflow_job_templates', {'organization': 1})],
+    'schedules': [('job_templates', {'organization': 1}), ('workflow_job_templates', {'organization': 1}), ('schedules', {})],
     'teams': [('teams', {'organization': 1})],
     'workflow_job_templates': [('workflow_job_templates', {'organization': 1})],
 }
+
+# Fetches that only scope what the diff may touch (the parents a schedule must belong to), so they never take the
+# extras: the extras narrow the schedules, not the templates.
+UNNARROWED = {('schedules', 'job_templates'), ('schedules', 'workflow_job_templates')}
 
 RECORDER = '''
 from __future__ import absolute_import, division, print_function
@@ -104,7 +108,7 @@ def diff_play(task_file, extra_vars):
 
 def list_fetches(calls):
     # The organization lookup by name, and the inventory walk in groups.yml / hosts.yml, are not the diffed list.
-    return [c for c in calls if c['query_params'] and 'name' not in c['query_params'] and 'not__total_groups' not in c['query_params']
+    return [c for c in calls if c['query_params'] is not None and 'name' not in c['query_params'] and 'not__total_groups' not in c['query_params']
             and 'not__total_hosts' not in c['query_params']]
 
 
@@ -112,7 +116,7 @@ def list_fetches(calls):
 def test_object_diff_fetch_takes_extra_query_params(tmp_path, task_file):
     proc, calls = run_playbook(tmp_path, diff_play(task_file, {'controller_configuration_object_diff_query_params': EXTRA}))
     assert proc.returncode == 0, proc.stdout
-    expected = [(endpoint, dict(params, **EXTRA)) for endpoint, params in FETCHES[task_file]]
+    expected = [(endpoint, params if (task_file, endpoint) in UNNARROWED else dict(params, **EXTRA)) for endpoint, params in FETCHES[task_file]]
     assert [(c['endpoint'], c['query_params']) for c in list_fetches(calls)] == expected
 
 
@@ -168,7 +172,7 @@ def test_object_diff_fetch_keeps_its_scope_over_extra_query_params(tmp_path, tas
     extra = dict(SCOPE_OVERRIDES, **EXTRA)
     proc, calls = run_playbook(tmp_path, diff_play(task_file, {'controller_configuration_object_diff_query_params': extra}))
     assert proc.returncode == 0, proc.stdout
-    expected = [(endpoint, dict(extra, **params)) for endpoint, params in FETCHES[task_file]]
+    expected = [(endpoint, params if (task_file, endpoint) in UNNARROWED else dict(extra, **params)) for endpoint, params in FETCHES[task_file]]
     assert [(c['endpoint'], c['query_params']) for c in list_fetches(calls)] == expected
 
 
@@ -262,3 +266,84 @@ def test_object_diff_narrows_under_tags(tmp_path):
     proc, calls = run_playbook(tmp_path, role_run(tmp_path, EXTRA), ['--tags', 'projects'])
     assert proc.returncode == 0, proc.stdout
     assert [(c['endpoint'], c['query_params']) for c in list_fetches(calls)] == [('projects', dict(EXTRA, organization=1))]
+
+
+# A stand-in API that applies the filters the role sends (organization, name__startswith) to fixed data, and a diff
+# lookup that records the list it is asked to compare, so the schedules that reach the diff can be checked.
+SCHEDULE_API = '''
+from __future__ import absolute_import, division, print_function
+__metaclass__ = type
+from ansible.plugins.lookup import LookupBase
+
+TEMPLATES = [
+    {'id': 10, 'name': 'casc-app', 'organization': 1},
+    {'id': 11, 'name': 'other-app', 'organization': 1},
+    {'id': 12, 'name': 'casc-elsewhere', 'organization': 2},
+]
+SCHEDULES = [
+    {'id': 1, 'name': 'casc-nightly', 'unified_job_template': 11},
+    {'id': 2, 'name': 'manual-nightly', 'unified_job_template': 10},
+    {'id': 3, 'name': 'casc-hourly', 'unified_job_template': 10},
+    {'id': 4, 'name': 'casc-other-org', 'unified_job_template': 12},
+]
+
+
+def narrow(items, params):
+    for key, value in (params or {}).items():
+        if key == 'name__startswith':
+            items = [i for i in items if i['name'].startswith(value)]
+        elif key == 'organization':
+            items = [i for i in items if i['organization'] == value]
+        else:
+            raise AssertionError('unexpected query parameter %s' % key)
+    return items
+
+
+class LookupModule(LookupBase):
+    def run(self, terms, variables=None, **kwargs):
+        if terms[0] == 'organizations':
+            return [{'id': 1}]
+        if terms[0] == 'job_templates':
+            return narrow(TEMPLATES, kwargs.get('query_params'))
+        if terms[0] == 'workflow_job_templates':
+            return []
+        if terms[0] == 'schedules':
+            return narrow(SCHEDULES, kwargs.get('query_params'))
+        raise AssertionError('unexpected endpoint %s' % terms[0])
+'''
+
+RECORD_DIFF = '''
+from __future__ import absolute_import, division, print_function
+__metaclass__ = type
+import json
+import os
+from ansible.plugins.lookup import LookupBase
+
+
+class LookupModule(LookupBase):
+    def run(self, terms, variables=None, **kwargs):
+        with open(os.environ['OBJECT_DIFF_RECORD'], 'a') as f:
+            f.write(json.dumps({'api_list': sorted(i['name'] for i in kwargs['api_list'])}) + '\\n')
+        return []
+'''
+
+
+def schedules_sent_to_diff(tmp_path, extra):
+    (tmp_path / 'lookup_plugins').mkdir(exist_ok=True)
+    (tmp_path / 'lookup_plugins' / 'schedule_api.py').write_text(SCHEDULE_API)
+    (tmp_path / 'lookup_plugins' / 'record_diff.py').write_text(RECORD_DIFF)
+    play = yaml.safe_load(diff_play('schedules', {'controller_configuration_object_diff_query_params': extra}))
+    play[0]['vars'].update({'controller_api_plugin': 'schedule_api', 'controller_role_plugin': 'record_diff'})
+    proc, calls = run_playbook(tmp_path, yaml.safe_dump(play))
+    assert proc.returncode == 0, proc.stdout
+    return [c['api_list'] for c in calls if 'api_list' in c]
+
+
+def test_object_diff_schedules_compared_in_organization_by_default(tmp_path):
+    assert schedules_sent_to_diff(tmp_path, {}) == [['casc-hourly', 'casc-nightly', 'manual-nightly']]
+
+
+def test_object_diff_extra_query_params_filter_schedules_not_their_templates(tmp_path):
+    # casc-nightly sits on a template whose name does not match and manual-nightly on one that does: the filter
+    # applies to the schedule's own name, so the first is compared and the second is left alone.
+    assert schedules_sent_to_diff(tmp_path, {'name__startswith': 'casc-'}) == [['casc-hourly', 'casc-nightly']]
