@@ -13,4 +13,4 @@ bugfixes:
   - object_diff - role entries with no ``users`` or ``teams`` key, or no resource key, which the ``roles`` role can't apply,
     are counted, listed unless secure logging is on, and left in place instead of being passed on, so a drop run continues
     to the other object types. They include every role removal it computes, and declared entries written with a singular
-    ``user``, ``team`` or resource key.
+    ``user``, ``team`` or resource key. Every task that builds the role lists honors ``controller_configuration_object_diff_secure_logging``.

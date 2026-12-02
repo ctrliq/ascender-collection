@@ -83,6 +83,18 @@ def test_entries_it_cant_apply_are_counted_openly_and_listed_unless_secure_loggi
     assert list_hidden is secure_logging
 
 
+SET_FACT_TASKS = [t for t in block() if 'ansible.builtin.set_fact' in t]
+
+
+@pytest.mark.parametrize('secure_logging', (False, True))
+@pytest.mark.parametrize('task', SET_FACT_TASKS, ids=lambda t: t['name'])
+def test_tasks_that_set_role_entry_facts_follow_secure_logging(task, secure_logging):
+    """Every fact built in the block holds grantee or resource entries, so its result is hidden exactly when secure logging is on."""
+    templar = Templar(loader=DataLoader(), variables={'controller_configuration_object_diff_secure_logging': secure_logging})
+    assert 'no_log' in task, 'no no_log on %s' % task['name']
+    assert (templar.template(trust_as_template(task['no_log'])) in (True, 'True')) is secure_logging
+
+
 @pytest.mark.parametrize('difference', ([], [DIFFERENCE[1], DIFFERENCE[5]]))
 def test_nothing_is_reported_when_every_entry_names_a_grantee_and_a_resource(difference):
     facts, reports = run_role_tasks(difference)
