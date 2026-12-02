@@ -4,7 +4,7 @@ __metaclass__ = type
 
 # Renders the module arguments the configuration roles build, without a controller:
 # a field declared with an empty value has to reach the module, and a field that is
-# not declared has to stay omitted (or take the role default under enforce_defaults).
+# not declared, or declared null, has to stay omitted (or take the role default under enforce_defaults).
 
 import os
 
@@ -90,6 +90,14 @@ def test_undeclared_field_is_omitted(role, field, empty, enforced):
 @pytest.mark.parametrize('role, field, empty, enforced', EMPTY_FIELDS)
 def test_undeclared_field_takes_enforced_default(role, field, empty, enforced):
     assert _render(role, field, {'name': 'test'}, True) == enforced
+
+
+@pytest.mark.parametrize('enforce_defaults', [False, True])
+@pytest.mark.parametrize('role, field, empty, enforced', EMPTY_FIELDS)
+def test_declared_null_is_treated_as_undeclared(role, field, empty, enforced, enforce_defaults):
+    # null is not an empty value: it must not become the text 'None' (variables) or None (ansible-core 2.19+)
+    rendered = _render(role, field, {'name': 'test', field: None}, enforce_defaults)
+    assert rendered == (enforced if enforce_defaults else OMIT)
 
 
 @pytest.mark.parametrize('role, field, empty, enforced', EMPTY_FIELDS)
