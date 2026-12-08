@@ -1,46 +1,43 @@
 objects:
   role:
     ad_hoc_command:
-      description: An Ansible Role to run a list of ad hoc commands on Ansible Controller.
+      description: An Ansible Role to run a list of ad hoc commands on Ascender.
       name: ad_hoc_command
       version_added: null
     ad_hoc_command_cancel:
-      description: An Ansible Role to cancel a list of ad hoc commands on Ansible
-        Controller.
+      description: An Ansible Role to cancel a list of ad hoc commands on Ascender.
       name: ad_hoc_command_cancel
       version_added: null
     applications:
-      description: An Ansible Role to create Applications on Ansible Controller.
+      description: An Ansible Role to create Applications on Ascender.
       name: applications
       version_added: null
     bulk_host_create:
-      description: An Ansible Role to run a list of ad hoc commands on Ansible Controller.
+      description: An Ansible Role to create hosts in bulk on Ascender.
       name: bulk_host_create
       version_added: null
     bulk_job_launch:
-      description: An Ansible Role to launch bulk jobs on Ansible Controller.
+      description: An Ansible Role to launch bulk jobs on Ascender.
       name: bulk_job_launch
       version_added: null
     credential_input_sources:
-      description: An Ansible Role to create Credential Input Sources on Ansible Controller.
+      description: An Ansible Role to create Credential Input Sources on Ascender.
       name: credential_input_sources
       version_added: null
     credential_types:
-      description: An Ansible Role to create credential types on Ansible Controller.
+      description: An Ansible Role to create credential types on Ascender.
       name: credential_types
       version_added: null
     credentials:
-      description: An Ansible Role to create credentials on Ansible Controller.
+      description: An Ansible Role to create credentials on Ascender.
       name: credentials
       version_added: null
     dispatch:
-      description: An Ansible Role to call other roles to create objects on Ansible
-        Controller.
+      description: An Ansible Role to call other roles to create objects on Ascender.
       name: dispatch
       version_added: null
     execution_environments:
-      description: An Ansible Role to create execution environment objects on Ansible
-        Controller.
+      description: An Ansible Role to create execution environment objects on Ascender.
       name: execution_environments
       version_added: null
     filetree_create:
@@ -54,55 +51,51 @@ objects:
       name: filetree_read
       version_added: null
     groups:
-      description: An Ansible Role to create groups on Ansible Controller.
+      description: An Ansible Role to create groups on Ascender.
       name: groups
       version_added: null
     hosts:
-      description: An Ansible Role to create hosts on Ansible Controller.
+      description: An Ansible Role to create hosts on Ascender.
       name: hosts
       version_added: null
     instance_groups:
-      description: An Ansible Role to create instance groups on Ansible Controller.
+      description: An Ansible Role to create instance groups on Ascender.
       name: instance_groups
       version_added: null
     instances:
-      description: An Ansible Role to create instances on Ansible Controller.
+      description: An Ansible Role to create instances on Ascender.
       name: instances
       version_added: null
     inventories:
-      description: An Ansible Role to create inventories on Ansible Controller.
+      description: An Ansible Role to create inventories on Ascender.
       name: inventories
       version_added: null
     inventory_source_update:
-      description: An Ansible Role to update inventory sources on Ansible Controller.
+      description: An Ansible Role to update inventory sources on Ascender.
       name: inventory_source_update
       version_added: null
     inventory_sources:
-      description: An Ansible Role to create inventory sources on Ansible Controller.
+      description: An Ansible Role to create inventory sources on Ascender.
       name: inventory_sources
       version_added: null
     job_launch:
-      description: An Ansible Role to launch jobs on Ansible Controller.
+      description: An Ansible Role to launch jobs on Ascender.
       name: job_launch
       version_added: null
     job_templates:
-      description: An Ansible Role to create job templates on Ansible Controller.
+      description: An Ansible Role to create job templates on Ascender.
       name: job_templates
       version_added: null
     jobs_cancel:
-      description: An Ansible Role to cancel a list of jobs on Ansible Controller.
+      description: An Ansible Role to cancel a list of jobs on Ascender.
       name: jobs_cancel
       version_added: null
     labels:
-      description: An Ansible Role to create labels on Ansible Controller.
+      description: An Ansible Role to create labels on Ascender.
       name: labels
       version_added: null
-    license:
-      description: An Ansible Role to deploy a license on Ansible Controller.
-      name: license
-      version_added: null
     notification_templates:
-      description: An Ansible Role to create notification templates on Ansible Controller.
+      description: An Ansible Role to create notification templates on Ascender.
       name: notification_templates
       version_added: null
     object_diff:
@@ -111,43 +104,43 @@ objects:
       name: object_diff
       version_added: null
     organizations:
-      description: An Ansible Role to create organizations on Ansible Controller.
+      description: An Ansible Role to create organizations on Ascender.
       name: organizations
       version_added: null
     project_update:
-      description: An Ansible Role to update projects on Ansible Controller.
+      description: An Ansible Role to update projects on Ascender.
       name: project_update
       version_added: null
     projects:
-      description: An Ansible Role to create projects on Ansible Controller.
+      description: An Ansible Role to create projects on Ascender.
       name: projects
       version_added: null
     roles:
-      description: An Ansible Role to create roles on Ansible Controller.
+      description: An Ansible Role to create roles on Ascender.
       name: roles
       version_added: null
     schedules:
-      description: An Ansible Role to create schedules on Ansible Controller.
+      description: An Ansible Role to create schedules on Ascender.
       name: schedules
       version_added: null
     settings:
-      description: An Ansible Role to create settings on Ansible Controller.
+      description: An Ansible Role to create settings on Ascender.
       name: settings
       version_added: null
     teams:
-      description: An Ansible Role to create teams on Ansible Controller.
+      description: An Ansible Role to create teams on Ascender.
       name: teams
       version_added: null
     users:
-      description: An Ansible Role to create users on Ansible Controller.
+      description: An Ansible Role to create users on Ascender.
       name: users
       version_added: null
     workflow_job_templates:
-      description: An Ansible Role to create workflow job templates on Ansible Controller.
+      description: An Ansible Role to create workflow job templates on Ascender.
       name: workflow_job_templates
       version_added: null
     workflow_launch:
-      description: An Ansible Role to launch workflows on Ansible Controller.
+      description: An Ansible Role to launch workflows on Ascender.
       name: workflow_launch
       version_added: null
 plugins:
@@ -156,7 +149,16 @@ plugins:
   callback: {}
   cliconf: {}
   connection: {}
-  filter: {}
+  filter:
+    export_yaml:
+      description: Render controller data as one line of YAML that is loaded back
+        literally
+      name: export_yaml
+      version_added: null
+    path_component:
+      description: Turn a controller object name into a single file or directory name
+      name: path_component
+      version_added: null
   httpapi: {}
   inventory:
     controller:
@@ -322,11 +324,6 @@ plugins:
       name: label
       namespace: ''
       version_added: null
-    license:
-      description: Set the license for Ascender
-      name: license
-      namespace: ''
-      version_added: null
     notification_template:
       description: create, update, or destroy Ascender notification.
       name: notification_template
@@ -360,11 +357,6 @@ plugins:
     settings:
       description: Modify Ascender settings.
       name: settings
-      namespace: ''
-      version_added: null
-    subscriptions:
-      description: Get subscription list
-      name: subscriptions
       namespace: ''
       version_added: null
     team:
@@ -412,4 +404,4 @@ plugins:
   strategy: {}
   test: {}
   vars: {}
-version: 25.6.2
+version: 25.7.0
