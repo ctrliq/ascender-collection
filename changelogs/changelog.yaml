@@ -1345,3 +1345,5 @@ releases:
     - workflow-node-edges-reconcile.yml
     - workflow-nodes-prune.yml
     release_date: '2026-11-30'
+  25.7.1:
+    release_date: '2026-12-11'
