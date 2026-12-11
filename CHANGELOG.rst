@@ -4,6 +4,10 @@ Ascender Ansible Collection Release Notes
 
 .. contents:: Topics
 
+v25.7.1
+=======
+ - No Changes, upgrading version to match Ascender
+
 v25.7.0
 =======
 
