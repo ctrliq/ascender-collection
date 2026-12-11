@@ -18,7 +18,15 @@ The following Variables set the organization where should be applied the configu
 | `drop_user_external_accounts` | `False` | no | When is true, all users will be taken to compare with SCM configuration as code |
 | `protect_not_empty_orgs` | `N/A` | no | When is true, orgs which are not empty, will not be removed |
 | `query_controller_api_max_objects` | 10000 | no | Sets the maximum number of objects to be returned from the API |
+| `controller_configuration_object_diff_query_params` | `{}` | no | Extra API query parameters applied to the list each task fetches before diffing, for example `{'name__startswith': 'casc-'}`. Narrows the diff to a subset of an organization, so objects the declaration does not cover are neither reported nor removed, for the object types listed below this table. Extras can only narrow: the role's own scope parameters (`organization`, `inventory`, the credential types' `managed`/`managed_by_tower`, and the `not__description` that drops imported groups and hosts) always win over the extras, and the role fails if the extras use one of them (bare, with an `or__`/`not__`/`chain__` prefix, or with a `__` lookup) |
 <!--- | `drop_teams` | `False` | no | When is true, all teams will be taken to compare with SCM configuration as code | -->
+
+#### Subset pruning with `controller_configuration_object_diff_query_params`
+
+- The extras are sent with the list each task fetches, so a key must be a filter the API accepts for every object type the run selects.
+- `schedules`: the extras filter the schedules themselves. The job templates and workflow job templates a schedule must belong to are still fetched for the whole organization.
+- `groups` and `hosts`: the extras filter the groups or hosts, not the inventories that are walked to find them.
+- Not filtered: `organizations`, `instance_groups`, `roles` and `user_accounts` never use the extras. All four are in the default `controller_configuration_object_diff_tasks`, so a run with the defaults still compares their full lists and can propose `state: absent` for objects outside the filter. For subset pruning, restrict the run to the filtered object types, either by overriding `controller_configuration_object_diff_tasks` or with `--tags`.
 
 ## Role Tags
 
