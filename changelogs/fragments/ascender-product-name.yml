@@ -1,0 +1,2 @@
+bugfixes:
+  - controller_api - accept both the ``Ascender`` product name reported by newer Ascender servers and the ``AWX`` name reported by older ones, so the version check no longer emits "You are using the ascender version of this collection but connecting to Ascender" on every task, and compare only the major versions for both (https://github.com/ctrliq/ascender-collection/issues/345).

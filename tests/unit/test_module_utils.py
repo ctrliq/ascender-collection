@@ -14,6 +14,7 @@ from requests.models import Response
 from unittest import mock
 
 awx_name = 'AWX'
+ascender_name = 'Ascender'
 controller_name = 'Red Hat Ansible Automation Platform'
 ping_version = '1.2.3'
 
@@ -25,6 +26,11 @@ def getTowerheader(self, header_name, default):
 
 def getAWXheader(self, header_name, default):
     mock_headers = {'X-API-Product-Name': awx_name, 'X-API-Product-Version': ping_version}
+    return mock_headers.get(header_name, default)
+
+
+def getAscenderheader(self, header_name, default):
+    mock_headers = {'X-API-Product-Name': ascender_name, 'X-API-Product-Version': ping_version}
     return mock_headers.get(header_name, default)
 
 
@@ -52,6 +58,14 @@ def mock_controller_ping_response(self, method, url, **kwargs):
 def mock_awx_ping_response(self, method, url, **kwargs):
     r = Response()
     r.getheader = getAWXheader.__get__(r)
+    r.read = read.__get__(r)
+    r.status = status.__get__(r)
+    return r
+
+
+def mock_ascender_ping_response(self, method, url, **kwargs):
+    r = Response()
+    r.getheader = getAscenderheader.__get__(r)
     r.read = read.__get__(r)
     r.status = status.__get__(r)
     return r
@@ -140,6 +154,48 @@ def test_type_warning(collection_import, silence_warning):
             my_module.get_endpoint('ping')
     silence_warning.assert_called_once_with(
         'You are using the {0} version of this collection but connecting to {1}'.format(my_module._COLLECTION_TYPE, awx_name)
+    )
+
+
+@pytest.mark.parametrize(
+    'ping_response, product_name',
+    [(mock_ascender_ping_response, ascender_name), (mock_awx_ping_response, awx_name)],
+    ids=['reports-ascender', 'reports-awx'],
+)
+@pytest.mark.parametrize('collection_version, warns', [('1.2.3', False), ('1.0.0', False), ('2.0.0', True)])
+def test_version_warning_ascender(collection_import, silence_warning, ping_response, product_name, collection_version, warns):
+    """The ascender build accepts both product names an Ascender server may report, and compares majors only (#345)."""
+    ControllerAPIModule = collection_import('plugins.module_utils.controller_api').ControllerAPIModule
+    cli_data = {'ANSIBLE_MODULE_ARGS': {}}
+    testargs = ['module_file2.py', json.dumps(cli_data)]
+    with mock.patch.object(sys, 'argv', testargs):
+        with mock.patch('ansible.module_utils.urls.Request.open', new=ping_response):
+            my_module = ControllerAPIModule(argument_spec=dict())
+            my_module._COLLECTION_VERSION = collection_version
+            my_module._COLLECTION_TYPE = "ascender"
+            my_module.get_endpoint('ping')
+    if warns:
+        silence_warning.assert_called_once_with(
+            'You are running collection version {0} but connecting to {1} version {2}'.format(collection_version, product_name, ping_version)
+        )
+    else:
+        silence_warning.assert_not_called()
+
+
+@pytest.mark.parametrize('collection_type', ['awx', 'controller'])
+def test_type_warning_ascender_server(collection_import, silence_warning, collection_type):
+    """Only the ascender build accepts the Ascender product name."""
+    ControllerAPIModule = collection_import('plugins.module_utils.controller_api').ControllerAPIModule
+    cli_data = {'ANSIBLE_MODULE_ARGS': {}}
+    testargs = ['module_file2.py', json.dumps(cli_data)]
+    with mock.patch.object(sys, 'argv', testargs):
+        with mock.patch('ansible.module_utils.urls.Request.open', new=mock_ascender_ping_response):
+            my_module = ControllerAPIModule(argument_spec={})
+            my_module._COLLECTION_VERSION = ping_version
+            my_module._COLLECTION_TYPE = collection_type
+            my_module.get_endpoint('ping')
+    silence_warning.assert_called_once_with(
+        'You are using the {0} version of this collection but connecting to {1}'.format(collection_type, ascender_name)
     )
 
 
