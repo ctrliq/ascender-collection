@@ -1347,3 +1347,57 @@ releases:
     release_date: '2026-11-30'
   25.7.1:
     release_date: '2026-12-11'
+  25.7.2:
+    changes:
+      bugfixes:
+      - controller_api - accept both the ``Ascender`` product name reported by newer
+        Ascender servers and the ``AWX`` name reported by older ones, so the version
+        check no longer emits "You are using the ascender version of this collection
+        but connecting to Ascender" on every task, and compare only the major versions
+        for both (https://github.com/ctrliq/ascender-collection/issues/345).
+      - inventories - send a declared empty ``kind``, ``host_filter`` or ``variables``
+        instead of treating it as undeclared, so a standard inventory (``kind`` of
+        ``''``) can be declared and ``host_filter`` and ``variables`` can be cleared.
+        Omitting the key, or declaring it as ``null``, still leaves the field unchanged
+        (https://github.com/ctrliq/ascender-collection/issues/328).
+      - job_templates, schedules, workflow_job_templates - send a declared empty ``limit``,
+        ``job_tags`` or ``skip_tags`` instead of dropping it, so ``''`` clears the
+        field. Omitting the key, or declaring it as ``null``, still leaves the field
+        unchanged.
+      minor_changes:
+      - ad_hoc_command - the module and the role take ``instance_groups``, the instance
+        groups to run the command on in order of preference.
+      - credential - documented the ``url`` input (API URL) of the GitHub, GitLab
+        and Bitbucket Data Center token credential types, which names the only server
+        that webhook job statuses are posted to. If you use GitHub Enterprise Server,
+        a self-managed GitLab or Bitbucket Data Center with a version of Ascender
+        that has this field, add ``url`` to the ``inputs`` of your webhook token credentials.
+        Until you do, job statuses are not posted to those servers. ``inputs`` replaces
+        what is stored, so a ``url`` set in the UI but not declared is removed (https://github.com/ctrliq/ascender/pull/1273).
+      - inventory - the module, the ``inventories`` role and the ``filetree_create``
+        export take ``allow_jobs_while_syncing``, which lets jobs start against an
+        inventory while it is being synced (https://github.com/ctrliq/ascender/pull/1054).
+      - job_template, workflow_job_template, instance_group - documented the permissions
+        that Ascender requires to set ``webhook_credential``, ``credential`` and ``pod_spec_override``
+        (https://github.com/ctrliq/ascender/pull/1273).
+      - object_diff role - added ``controller_configuration_object_diff_query_params``,
+        extra API query parameters merged into the list each task fetches before diffing.
+        The diff covered a whole organization, so pruning required declaring every
+        object in it; a filter such as ``name__startswith`` narrows it to the objects
+        the declaration is responsible for. Defaults to an empty dict, so behavior
+        is unchanged when unset. The extras can only narrow; the role's own scope
+        parameters always win, and the role fails if the extras use one of them.
+      - project - the module, the ``projects`` role and the ``filetree_create`` export
+        take ``reuse_requirements``, which reuses downloaded roles and collections
+        across project revisions (https://github.com/ctrliq/ascender/pull/1125).
+      - workflow_job_template - the module, the ``workflow_job_templates`` role and
+        the ``filetree_create`` export take ``allow_force_node_success_on_relaunch``,
+        which lets a relaunch from failed nodes carry chosen nodes forward as though
+        they had succeeded (https://github.com/ctrliq/ascender/pull/1075).
+    fragments:
+    - ascender-new-api-fields.yml
+    - ascender-product-name.yml
+    - empty-field-is-defined.yml
+    - object_diff-query-params.yml
+    - webhook-credential-api-url.yml
+    release_date: '2026-12-22'
