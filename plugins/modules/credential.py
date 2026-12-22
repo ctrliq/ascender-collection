@@ -43,7 +43,8 @@ options:
       description:
         - The credential type being created.
         - Can be a built-in credential type such as "Machine", or a custom credential type such as "My Credential Type"
-        - Choices include Amazon Web Services, Ansible Galaxy/Automation Hub API Token, Centrify Vault Credential Provider Lookup,
+        - Choices include Amazon Web Services, Ansible Galaxy/Automation Hub API Token, Bitbucket Data Center HTTP Access Token,
+          Centrify Vault Credential Provider Lookup,
           Container Registry, CyberArk Central Credential Provider Lookup, CyberArk Conjur Secret Lookup, Google Compute Engine,
           GitHub Personal Access Token, GitLab Personal Access Token, GPG Public Key, HashiCorp Vault Secret Lookup, HashiCorp Vault Signed SSH,
           Machine, Microsoft Azure Key Vault, Microsoft Azure Resource Manager, Network, OpenShift or Kubernetes API
@@ -76,6 +77,11 @@ options:
         - vault_id (the vault identifier; this parameter is only valid if C(kind) is specified as C(vault).)
         - ssh_key_unlock (unlock password for ssh_key; use "ASK" and launch job to be prompted)
         - gpg_public_key (GPG Public Key used for signature validation)
+        - >-
+          url (for the GitHub, GitLab and Bitbucket Data Center token types, the URL of the server that webhook job statuses are posted to;
+          statuses are posted to no other host. When it is not set, GitHub credentials post to https://api.github.com, GitLab credentials
+          post to https://gitlab.com, and Bitbucket Data Center credentials post nothing. Needs a version of Ascender whose token
+          credential types have the API URL field; earlier versions reject it)
       type: dict
     update_secrets:
       description:
@@ -104,7 +110,9 @@ extends_documentation_fragment: ctrliq.ascender.auth
 
 notes:
   - Values `inputs` and the other deprecated fields (such as `tenant`) are replacements of existing values.
-    See the last 4 examples for details.
+    See the Vault examples for details.
+  - This includes the `url` of a GitHub, GitLab or Bitbucket Data Center token credential. If it was set in the UI and `inputs` has only the
+    `token`, the `url` is removed, and job statuses are no longer posted to a self-hosted server.
 '''
 
 EXAMPLES = '''
@@ -185,6 +193,15 @@ EXAMPLES = '''
     inputs:
       vault_password: 'new_password'
       vault_id: 'My ID'
+
+- name: Add a webhook token credential for GitHub Enterprise Server
+  ctrliq.ascender.credential:
+    name: GitHub Enterprise Token
+    credential_type: GitHub Personal Access Token
+    organization: Default
+    inputs:
+      token: "{{ github_token }}"
+      url: https://github.example.com
 
 - name: Copy Credential
   ctrliq.ascender.credential:

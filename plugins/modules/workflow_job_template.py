@@ -118,6 +118,9 @@ options:
     webhook_credential:
       description:
         - Personal Access Token for posting back the status to the service API
+        - Setting this requires the Use role on the credential.
+        - For GitHub Enterprise Server, a self-managed GitLab or Bitbucket Data Center, set C(url) in the C(inputs) of the credential
+          to the URL of that server, or no status is posted. See M(ctrliq.ascender.credential).
       type: str
     webhook_key:
       description:

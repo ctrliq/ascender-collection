@@ -25,6 +25,7 @@ options:
     credential:
       description:
         - Credential name, ID, or named URL to authenticate with Kubernetes or OpenShift.  Must be of type "OpenShift or Kubernetes API Bearer Token".
+        - Setting this requires the Use role on the credential.
       required: False
       type: str
     is_container_group:
@@ -69,6 +70,7 @@ options:
     pod_spec_override:
       description:
         - A custom Kubernetes or OpenShift Pod specification.
+        - Only a system administrator can change this.
       required: False
       type: str
     instances:
