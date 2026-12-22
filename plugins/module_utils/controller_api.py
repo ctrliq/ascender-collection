@@ -312,7 +312,7 @@ class ControllerAPIModule(ControllerModule):
     # server reports 'AWX'.
     collection_to_version = {
         'awx': 'AWX',
-        'ascender': 'AWX',
+        'ascender': 'Ascender',
         'controller': 'Red Hat Ansible Automation Platform',
     }
     session = None
