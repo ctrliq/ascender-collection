@@ -306,14 +306,14 @@ DEFAULT_WAIT_TIMEOUT = 900
 class ControllerAPIModule(ControllerModule):
     _COLLECTION_VERSION = "25.7.1"
     _COLLECTION_TYPE = "ascender"
-    # This maps the collection type (awx/ascender/tower) to the X-API-Product-Name
-    # value returned by the server (see server_product_name() in
-    # awx/main/utils/licensing.py). Ascender runs on the open license, so its
-    # server reports 'AWX'.
+    # This maps the collection type (awx/ascender/controller) to the X-API-Product-Name
+    # values its server may return (see server_product_name() in the server's
+    # main/utils/licensing.py). Newer Ascender servers report 'Ascender', while older
+    # ones still report the 'AWX' name they inherited, so both are accepted.
     collection_to_version = {
-        'awx': 'AWX',
-        'ascender': 'Ascender',
-        'controller': 'Red Hat Ansible Automation Platform',
+        'awx': ('AWX',),
+        'ascender': ('Ascender', 'AWX'),
+        'controller': ('Red Hat Ansible Automation Platform',),
     }
     session = None
     IDENTITY_FIELDS = {'users': 'username', 'workflow_job_template_nodes': 'identifier', 'instances': 'hostname'}
@@ -590,14 +590,14 @@ class ControllerAPIModule(ControllerModule):
             parsed_collection_version = Version(self._COLLECTION_VERSION).version
             if controller_version:
                 parsed_controller_version = Version(controller_version).version
-                if controller_type == 'AWX' or len(parsed_controller_version) < 2:
+                if controller_type in ('AWX', 'Ascender') or len(parsed_controller_version) < 2:
                     collection_compare_ver = parsed_collection_version[0]
                     controller_compare_ver = parsed_controller_version[0]
                 else:
                     collection_compare_ver = f"{parsed_collection_version[0]}.{parsed_collection_version[1]}"
                     controller_compare_ver = f'{parsed_controller_version[0]}.{parsed_controller_version[1]}'
 
-                if self._COLLECTION_TYPE not in self.collection_to_version or self.collection_to_version[self._COLLECTION_TYPE] != controller_type:
+                if controller_type not in self.collection_to_version.get(self._COLLECTION_TYPE, ()):
                     self.warn(f"You are using the {self._COLLECTION_TYPE} version of this collection but connecting to {controller_type}")
                 elif collection_compare_ver != controller_compare_ver:
                     self.warn(f"You are running collection version {self._COLLECTION_VERSION} but connecting to {controller_type} version {controller_version}")
