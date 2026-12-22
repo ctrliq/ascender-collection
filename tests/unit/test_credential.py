@@ -149,3 +149,44 @@ def test_credential_state(run_module, organization, admin_user, cred_type, state
         admin_user,
     )
     assert not result.get('failed', False), result.get('msg', result)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('namespace', ('github_token', 'gitlab_token', 'bitbucket_dc_token'))
+def test_webhook_token_credential_url(run_module, organization, admin_user, namespace):
+    ct = CredentialType.defaults[namespace]()
+    if 'url' not in [field['id'] for field in ct.inputs['fields']]:
+        pytest.skip('This version of Ascender has no API URL field on token credentials.')
+    ct.save()
+
+    params = dict(
+        name='Webhook Token',
+        organization=organization.name,
+        credential_type=ct.name,
+        inputs={'token': 'secret-token', 'url': 'https://git.example.com'},
+        update_secrets=False,
+    )
+    result = run_module('credential', dict(params), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result.get('changed'), result
+
+    cred = Credential.objects.get(id=result['id'])
+    assert cred.get_input('token') == 'secret-token'
+    assert cred.get_input('url') == 'https://git.example.com'
+
+    # the url is not a secret, so an unchanged one is not reported as a change
+    result = run_module('credential', dict(params), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result.get('changed') is False, result
+
+    # and a different one is
+    result = run_module('credential', dict(params, inputs={'token': 'secret-token', 'url': 'https://other.example.com'}), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result.get('changed'), result
+    assert Credential.objects.get(id=cred.id).get_input('url') == 'https://other.example.com'
+
+    # inputs replaces what is stored, so leaving the url out removes it
+    result = run_module('credential', dict(params, inputs={'token': 'secret-token'}), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result.get('changed'), result
+    assert 'url' not in Credential.objects.get(id=cred.id).inputs
