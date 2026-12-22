@@ -63,6 +63,12 @@ options:
       description:
         - Show the changes made by Ansible tasks where supported
       type: bool
+    instance_groups:
+      description:
+        - Instance Group names, IDs, or named URLs to run the command on, in order of preference.
+        - When unset or empty, the instance groups of the inventory and its organization are used.
+      type: list
+      elements: str
     wait:
       description:
         - Wait for the command to complete.
@@ -121,6 +127,7 @@ def main():
         verbosity=dict(type='int', choices=[0, 1, 2, 3, 4, 5]),
         become_enabled=dict(type='bool'),
         diff_mode=dict(type='bool'),
+        instance_groups=dict(type='list', elements='str'),
         wait=dict(default=False, type='bool'),
         interval=dict(default=2.0, type='float'),
         timeout=dict(type='int'),
@@ -140,6 +147,7 @@ def main():
     interval = module.params.get('interval')
     timeout = module.params.get('timeout')
     execution_environment = module.params.get('execution_environment')
+    instance_groups = module.params.get('instance_groups')
 
     # Create a datastructure to pass into our command launch
     post_data = {
@@ -155,6 +163,8 @@ def main():
     post_data['credential'] = module.resolve_name_to_id('credentials', credential)
     if execution_environment:
         post_data['execution_environment'] = module.resolve_name_to_id('execution_environments', execution_environment)
+    if instance_groups:
+        post_data['instance_groups'] = [module.resolve_name_to_id('instance_groups', item) for item in instance_groups]
 
     # Launch the ad hoc command
     results = module.post_endpoint('ad_hoc_commands', **{'data': post_data})

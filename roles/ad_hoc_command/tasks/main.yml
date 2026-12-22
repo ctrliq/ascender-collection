@@ -14,6 +14,7 @@
     extra_vars: "{{ __ad_hoc_command_item.extra_vars | default(omit, true) }}"
     become_enabled: "{{ __ad_hoc_command_item.become_enabled | default(omit) }}"
     diff_mode: "{{ __ad_hoc_command_item.diff_mode | default(omit) }}"
+    instance_groups: "{{ __ad_hoc_command_item.instance_groups | default(omit) }}"
     wait: "{{ __ad_hoc_command_item.wait | default(omit) }}"
     interval: "{{ __ad_hoc_command_item.interval | default(omit) }}"
     timeout: "{{ __ad_hoc_command_item.timeout | default(omit, true) }}"

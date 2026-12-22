@@ -59,6 +59,11 @@ argument_specs:
         #     required: false
         #     type: bool
         #     description: Show the changes made by Ansible tasks where supported
+        #   instance_groups:
+        #     required: false
+        #     type: list
+        #     elements: str
+        #     description: Instance groups to run the command on, in order of preference. When unset or empty, those of the inventory and its organization are used.
         #   wait:
         #     default: false
         #     required: false

@@ -109,6 +109,7 @@ The role will strip the double space between the curly bracket in order to provi
 |`host_filter`|""|no|str|The host filter field, useful only when 'kind=smart'. Set to `''` to clear. Omitting this key, or setting it to `null`, leaves the existing host filter unchanged.|
 |`prevent_instance_group_fallback`|`False`|no|bool|Prevent falling back to instance groups set on the organization|
 |`allow_deletes_while_in_use`|`False`|no|bool|Allow hosts of this inventory to be deleted while jobs are running against it|
+|`allow_jobs_while_syncing`|`False`|no|bool|Let jobs and ad hoc commands against this inventory start while it is being synced, using the hosts it had before the sync|
 |`state`|`present`|no|str|Desired state of the resource.|
 
 ### Standard Inventory Data Structure

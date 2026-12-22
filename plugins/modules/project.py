@@ -87,6 +87,12 @@ options:
       type: bool
       aliases:
         - scm_allow_override
+    reuse_requirements:
+      description:
+        - Reuse the roles and collections downloaded for an earlier revision of this project while its requirements files and
+          Galaxy credentials are unchanged, instead of downloading them again on every project update.
+        - Ascender turns this on for a new project unless told otherwise.
+      type: bool
     timeout:
       description:
         - The amount of time (in seconds) to run before the SCM Update is canceled. A value of 0 means no timeout.
@@ -304,6 +310,7 @@ def main():
         scm_update_on_launch=dict(type='bool'),
         scm_update_cache_timeout=dict(type='int'),
         allow_override=dict(type='bool', aliases=['scm_allow_override']),
+        reuse_requirements=dict(type='bool'),
         timeout=dict(type='int', aliases=['job_timeout']),
         default_environment=dict(),
         organization=dict(),
@@ -411,6 +418,7 @@ def main():
         'timeout',
         'description',
         'allow_override',
+        'reuse_requirements',
         'webhook_service',
         'webhook_ref_filter',
         'webhook_key',

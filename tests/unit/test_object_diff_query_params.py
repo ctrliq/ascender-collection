@@ -79,7 +79,7 @@ def run_playbook(tmp_path, play, args=()):
         env['ANSIBLE_COLLECTIONS_PATH'] = str(tmp_path / 'collections')
     proc = subprocess.run(
         [sys.executable, '-m', 'ansible.cli.playbook', '-i', 'localhost,', str(tmp_path / 'play.yml')] + list(args),
-        cwd=str(tmp_path), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True,
+        cwd=str(tmp_path), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, check=False,
     )
     return proc, [json.loads(line) for line in record.read_text().splitlines()]
 

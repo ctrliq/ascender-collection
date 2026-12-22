@@ -92,6 +92,10 @@ argument_specs:
         #     required: false
         #     type: bool
         #     description: Let a relaunch from failed nodes be given variables that overwrite the ones carried over from the original run.
+        #   allow_force_node_success_on_relaunch:
+        #     required: false
+        #     type: bool
+        #     description: Let a relaunch from failed nodes carry chosen failed nodes forward as though they had succeeded.
         #   webhook_service:
         #     required: false
         #     type: str

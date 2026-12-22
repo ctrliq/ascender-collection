@@ -130,3 +130,23 @@ def test_existing_update_not_waited_on_when_wait_false(collection_import, mocker
 
     module.wait_on_url.assert_not_called()
     module.get_endpoint.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_project_reuse_requirements(run_module, admin_user, organization):
+    module_args = {'name': 'foo', 'organization': organization.name, 'scm_type': 'git', 'scm_url': 'https://foo.invalid', 'wait': False}
+    result = run_module('project', dict(module_args, reuse_requirements=False), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert Project.objects.get(name='foo').reuse_requirements is False
+
+    # leaving it out keeps what is stored
+    result = run_module('project', dict(module_args), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert not result['changed']
+    assert Project.objects.get(name='foo').reuse_requirements is False
+
+    result = run_module('project', dict(module_args, reuse_requirements=True), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert Project.objects.get(name='foo').reuse_requirements is True
