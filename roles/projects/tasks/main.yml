@@ -31,6 +31,7 @@
         scm_update_cache_timeout: "{{ __controller_project_item.scm_update_cache_timeout | default(0, true) if __controller_project_item.scm_update_cache_timeout is defined
           or controller_configuration_projects_enforce_defaults else omit }}"
         allow_override: "{{ __controller_project_item.allow_override | default((false if controller_configuration_projects_enforce_defaults else omit)) }}"
+        reuse_requirements: "{{ __controller_project_item.reuse_requirements | default((true if controller_configuration_projects_enforce_defaults else omit)) }}"
         timeout: "{{ __controller_project_item.job_timeout | default(__controller_project_item.timeout | default(0, true) if __controller_project_item.timeout is defined
           or __controller_project_item.job_timeout is defined or controller_configuration_projects_enforce_defaults else omit) }}"
         organization: "{{ __controller_project_item.organization.name | default(__controller_project_item.organization | default(('' if controller_configuration_projects_enforce_defaults

@@ -57,6 +57,11 @@ argument_specs:
         #     required: false
         #     type: bool
         #     description: Allow hosts of this inventory to be deleted while jobs are running against it
+        #   allow_jobs_while_syncing:
+        #     default: false
+        #     required: false
+        #     type: bool
+        #     description: Let jobs and ad hoc commands against this inventory start while it is being synced, using the hosts it had before the sync
         #   state:
         #     default: "{{ controller_state | default('present') }}"
         #     required: false

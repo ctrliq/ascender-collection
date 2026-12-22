@@ -117,3 +117,23 @@ def test_inventory_allow_deletes_while_in_use_left_alone_when_omitted(run_module
     inv = Inventory.objects.get(name='foo-inventory')
     assert inv.description == 'changed'
     assert inv.allow_deletes_while_in_use is True
+
+
+@pytest.mark.django_db
+def test_inventory_allow_jobs_while_syncing(run_module, admin_user, organization):
+    module_args = {'name': 'foo-inventory', 'organization': organization.name}
+    result = run_module('inventory', dict(module_args, allow_jobs_while_syncing=True), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert Inventory.objects.get(name='foo-inventory').allow_jobs_while_syncing is True
+
+    # leaving it out keeps what is stored
+    result = run_module('inventory', dict(module_args), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert not result['changed']
+    assert Inventory.objects.get(name='foo-inventory').allow_jobs_while_syncing is True
+
+    result = run_module('inventory', dict(module_args, allow_jobs_while_syncing=False), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert Inventory.objects.get(name='foo-inventory').allow_jobs_while_syncing is False

@@ -97,6 +97,10 @@ argument_specs:
         #     required: false
         #     type: bool
         #     description: Allow changing the SCM branch or revision in a job template that uses this project.
+        #   reuse_requirements:
+        #     required: false
+        #     type: bool
+        #     description: Reuse the roles and collections downloaded for an earlier revision of this project while its requirements files and Galaxy credentials are unchanged.
         #   timeout:
         #     required: false
         #     type: int

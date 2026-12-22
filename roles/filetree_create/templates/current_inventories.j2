@@ -31,6 +31,13 @@ controller_inventories:
                                    | default(template_overrides_global.inventory.allow_deletes_while_in_use)
                                    | default(current_inventories_asset_value.allow_deletes_while_in_use)) | ctrliq.ascender.export_yaml }}
 {% endif %}
+{% if template_overrides_resources.inventory[current_inventories_asset_value.name].allow_jobs_while_syncing is defined
+      or template_overrides_global.inventory.allow_jobs_while_syncing is defined
+      or current_inventories_asset_value.allow_jobs_while_syncing is defined %}
+    allow_jobs_while_syncing: {{ (template_overrides_resources.inventory[current_inventories_asset_value.name].allow_jobs_while_syncing
+                               | default(template_overrides_global.inventory.allow_jobs_while_syncing)
+                               | default(current_inventories_asset_value.allow_jobs_while_syncing)) | ctrliq.ascender.export_yaml }}
+{% endif %}
 {% if template_overrides_resources.inventory[current_inventories_asset_value.name].source_vars is defined
       or template_overrides_global.inventory.source_vars is defined
       or current_inventories_asset_value.source_vars is defined %}

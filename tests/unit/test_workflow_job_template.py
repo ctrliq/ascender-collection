@@ -359,3 +359,23 @@ def test_workflow_nodes_graph_changes_direction(run_module, admin_user, organiza
     assert list(nodes['c'].success_nodes.values_list('identifier', flat=True)) == ['b']
     assert list(nodes['b'].success_nodes.values_list('identifier', flat=True)) == ['a']
     assert nodes['a'].success_nodes.count() == 0
+
+
+@pytest.mark.django_db
+def test_workflow_allow_force_node_success_on_relaunch(run_module, admin_user, organization):
+    module_args = {'name': 'foo-workflow', 'organization': organization.name}
+    result = run_module('workflow_job_template', dict(module_args, allow_force_node_success_on_relaunch=True), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert WorkflowJobTemplate.objects.get(name='foo-workflow').allow_force_node_success_on_relaunch is True
+
+    # leaving it out keeps what is stored
+    result = run_module('workflow_job_template', dict(module_args), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert not result['changed']
+    assert WorkflowJobTemplate.objects.get(name='foo-workflow').allow_force_node_success_on_relaunch is True
+
+    result = run_module('workflow_job_template', dict(module_args, allow_force_node_success_on_relaunch=False), admin_user)
+    assert not result.get('failed', False), result.get('msg', result)
+    assert result['changed']
+    assert WorkflowJobTemplate.objects.get(name='foo-workflow').allow_force_node_success_on_relaunch is False
