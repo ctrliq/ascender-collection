@@ -1,9 +1,0 @@
-minor_changes:
-  - ad_hoc_command - the module and the role take ``instance_groups``, the instance groups to run the command on in order of preference.
-  - inventory - the module, the ``inventories`` role and the ``filetree_create`` export take ``allow_jobs_while_syncing``, which lets
-    jobs start against an inventory while it is being synced (https://github.com/ctrliq/ascender/pull/1054).
-  - project - the module, the ``projects`` role and the ``filetree_create`` export take ``reuse_requirements``, which reuses downloaded
-    roles and collections across project revisions (https://github.com/ctrliq/ascender/pull/1125).
-  - workflow_job_template - the module, the ``workflow_job_templates`` role and the ``filetree_create`` export take
-    ``allow_force_node_success_on_relaunch``, which lets a relaunch from failed nodes carry chosen nodes forward as though they had
-    succeeded (https://github.com/ctrliq/ascender/pull/1075).
