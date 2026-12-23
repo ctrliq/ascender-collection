@@ -1401,3 +1401,5 @@ releases:
     - object_diff-query-params.yml
     - webhook-credential-api-url.yml
     release_date: '2026-12-22'
+  25.7.3:
+    release_date: '2026-12-23'
