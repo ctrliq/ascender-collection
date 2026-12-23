@@ -304,7 +304,7 @@ DEFAULT_WAIT_TIMEOUT = 900
 
 
 class ControllerAPIModule(ControllerModule):
-    _COLLECTION_VERSION = "25.7.2"
+    _COLLECTION_VERSION = "25.7.3"
     _COLLECTION_TYPE = "ascender"
     # This maps the collection type (awx/ascender/controller) to the X-API-Product-Name
     # values its server may return (see server_product_name() in the server's
